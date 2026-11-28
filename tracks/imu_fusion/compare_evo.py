@@ -9,7 +9,8 @@ mode (results/results_euroc_color/stereo_inertial/seqNN/f_seqNN.txt), si_fusion 
 stereo_inertial (results/seqNN/orbslam3-stereo-inertial-imu-fusion.txt); --all adds eskf_learned / eskf_trust (steps 2-3).
 Every estimate is SE(3)-aligned to GT (both are metric). Reports ATE translation, RPE 1 s
 translation and RPE 1 s rotation, writes <out>/compare.md, per sequence <out>/seqNN.png (trajectory +
-APE over time) and <out>/seqNN_rpe.png (RPE over time), and <out>/rpe_summary.png (RPE per sequence).
+APE over time) and <out>/seqNN_rpe.png (RPE over time), and <out>/summary.png (ATE + RPE per sequence).
+--methods picks other runs, e.g. ORB-SLAM3 parameter variants.
 """
 
 import argparse
@@ -84,10 +85,20 @@ def main() -> None:
     ap.add_argument("results", type=Path, help="results root")
     ap.add_argument("--out", type=Path, default=Path("results/imu_fusion/compare"))
     ap.add_argument("--all", action="store_true", help="also compare eskf_learned / eskf_trust")
+    ap.add_argument("--methods", nargs="+", metavar="NAME=PATTERN",
+                    help="compare these instead of the defaults; PATTERN is relative to <results> with {seq}, "
+                         "e.g. si_nf3000=si_nf3000/stereo_inertial/{seq}/f_{seq}.txt (a bare NAME picks a default)")
     ap.add_argument("--window", type=float, default=1.0, help="RPE window [s]")
     ap.add_argument("--max-diff", type=float, default=0.01, help="timestamp association tolerance [s]")
     a = ap.parse_args()
-    methods = {**METHODS, **(EXTRA if a.all else {})}
+    known = {**METHODS, **EXTRA}
+    if a.methods:
+        methods = dict(m.split("=", 1) if "=" in m else (m, known[m]) for m in a.methods)
+    else:
+        methods = {**METHODS, **(EXTRA if a.all else {})}
+    palette = iter(plt.get_cmap("tab10").colors[5:])
+    for m in methods:
+        COLORS.setdefault(m, next(palette))
     a.out.mkdir(parents=True, exist_ok=True)
 
     lines = ["| Seq | " + " | ".join(methods) + " | Δ fusion − stereo |", "|---|" + "---|" * (len(methods) + 1)]
@@ -147,23 +158,27 @@ def main() -> None:
         plt.close(fig)
         seqs.append(seq)
 
-    # overview: RPE RMSE per sequence and method (missing / partial runs left as gaps)
-    fig, axs = plt.subplots(2, 1, figsize=(13, 7), sharex=True)
+    # overview: ATE and RPE per sequence and method (missing runs left as gaps)
+    fig, axs = plt.subplots(3, 1, figsize=(13, 10), sharex=True)
     x = np.arange(len(seqs))
     w = 0.8 / len(methods)
     for i, m in enumerate(methods):
-        vals = {k: [np.nan] * len(seqs) for k in ("rpe", "rpe_rot")}
+        keys = ("ate", "rpe", "rpe_rot")
+        vals = {k: [np.nan] * len(seqs) for k in keys}
         for r in totals[m]:
-            j = seqs.index(r["seq"])
-            vals["rpe"][j], vals["rpe_rot"][j] = r["rpe"], r["rpe_rot"]
-        axs[0].bar(x + (i - (len(methods) - 1) / 2) * w, vals["rpe"], w, color=COLORS[m], label=m)
-        axs[1].bar(x + (i - (len(methods) - 1) / 2) * w, vals["rpe_rot"], w, color=COLORS[m], label=m)
-    axs[0].set_ylabel(f"RPE {a.window:g} s translation RMSE [mm]")
-    axs[0].set_title("RPE per sequence")
-    axs[0].legend(ncol=len(methods))
-    axs[1].set_ylabel(f"RPE {a.window:g} s rotation RMSE [deg]")
-    axs[1].set_xticks(x, seqs)
-    fig.savefig(a.out / "rpe_summary.png", dpi=110, bbox_inches="tight")
+            for k in keys:
+                vals[k][seqs.index(r["seq"])] = r[k]
+        for ax, k in zip(axs, keys):
+            ax.bar(x + (i - (len(methods) - 1) / 2) * w, vals[k], w, color=COLORS[m],
+                   label=f"{m} (mean {np.nanmean(vals[k]):.{3 if k == 'rpe_rot' else 2}f})")
+    axs[0].set_ylabel("ATE SE3 RMSE [mm]")
+    axs[1].set_ylabel(f"RPE {a.window:g} s translation RMSE [mm]")
+    axs[2].set_ylabel(f"RPE {a.window:g} s rotation RMSE [deg]")
+    axs[0].set_title("ATE and RPE per sequence")
+    for ax in axs:
+        ax.legend(ncol=len(methods), fontsize=8)
+    axs[2].set_xticks(x, seqs)
+    fig.savefig(a.out / "summary.png", dpi=110, bbox_inches="tight")
     plt.close(fig)
 
     mean = lambda m: {k: float(np.mean([r[k] for r in totals[m]])) for k in ("ate", "rpe", "rpe_rot")}

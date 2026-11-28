@@ -128,7 +128,11 @@ ORB_N_FEATURES / STEREO_THDEPTH / ORB_INI_FAST / ORB_MIN_FAST. Score: `eval_runs
 | si_th35 / si_th60 | 2.22 / 2.36, 2.21 / 2.34 | 5984 | 10/10 |
 | si_fast15 (FAST 15/5) | 2.28 / 2.35 | 5984 | 10/10 |
 | si_nf3000_th60 | 2.19 / 2.29 | 5984 | 10/10 |
+| si_nf3000_noviba (stock VIBA 5/15, minMotion 0.002) | 2.25 / 2.29 | 5984 | 2/0 |
 
 Conclusion: VIBA fix makes all sequences complete IMU init and fixes seq04 tracking; ATE gain itself is
 small (mostly seq10 8.96 -> 8.38). 3000 features is the real ATE lever (~2.18, ties stereo, RPE better).
 ThDepth and FAST changes are within noise. seq10 still ~7.5-8 mm: visual drift remains.
+Ablation: with 3000 features, earlier VIBA adds ~0.07 mm ATE (2.25 -> ~2.18), at the noise edge, mostly
+seq10/seq09. seq04 tracking is fixed by initMinMotion 0.002 alone (599/601 with stock VIBA).
+nFeatures 3000 is now the run_euroc_color.sh default in all modes (stereo with 3000 not yet scored).
