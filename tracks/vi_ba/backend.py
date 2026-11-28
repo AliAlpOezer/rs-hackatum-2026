@@ -1,7 +1,7 @@
 """Batch visual-inertial bundle adjustment over a whole sequence (GTSAM, run in WSL).
 
     uv run --python 3.12 --with gtsam --with scipy python tracks/vi_ba/backend.py \\
-        ../vi_ba_work/seq10 results/results_euroc_color/stereo/f_seq10.txt results/seq10/vi_ba.txt
+        ../vi_ba_work/seq10 results/seq10/orbslam3_stereo.txt results/seq10/vi_ba.txt
 
 <work> holds tracks.npz, imu.csv and calibration.json from frontend.py. The stereo
 trajectory (TUM T_world_cam) is only the initial guess. Output: TUM T_world_cam.

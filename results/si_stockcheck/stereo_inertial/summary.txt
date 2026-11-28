@@ -1,1 +1,0 @@
-seq01 598/600 frames, 26 KFs

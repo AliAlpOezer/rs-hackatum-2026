@@ -1,14 +1,14 @@
-"""Score one or more run_euroc_color.sh result folders against their gt_s.txt with evo.
+"""Score one or more ORB-SLAM3 runs against results/seqNN/gt.txt with evo.
 
-    uv run python tracks/imu_fusion/eval_runs.py <run_dir> [<run_dir> ...]
+    uv run python tracks/imu_fusion/eval_runs.py <prefix> [<prefix> ...] [--results results]
 
-<run_dir> is a mode folder, e.g. results/si_viba/stereo_inertial, holding seqNN/f_seqNN.txt,
-seqNN/gt_s.txt and seqNN/seqNN.log. Per sequence: ATE (SE3-aligned, mm), RPE 1 s translation
+<prefix> is a method name, e.g. orbslam3_si_viba: reads results/seqNN/<prefix>.txt and
+results/seqNN/logs/<prefix>.log (see tracks/orbslam3/collect_run.py). Per sequence: ATE (SE3-aligned, mm), RPE 1 s translation
 (mm), tracked poses and how often VIBA 1 / VIBA 2 fired. Last row is the mean over sequences.
 """
 
+import argparse
 import copy
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,9 +16,8 @@ from evo.core import metrics, sync
 from evo.tools import file_interface
 
 
-def score(seq_dir: Path):
-    s = seq_dir.name
-    est_f, gt_f = seq_dir / f"f_{s}.txt", seq_dir / "gt_s.txt"
+def score(seq_dir: Path, prefix: str):
+    est_f, gt_f, log_f = seq_dir / f"{prefix}.txt", seq_dir / "gt.txt", seq_dir / "logs" / f"{prefix}.log"
     if not est_f.is_file() or est_f.stat().st_size == 0:
         return None
     gt = file_interface.read_tum_trajectory_file(str(gt_f))
@@ -31,7 +30,7 @@ def score(seq_dir: Path):
     rpe = metrics.RPE(metrics.PoseRelation.translation_part, delta=30,  # 30 fps -> 1 s
                       delta_unit=metrics.Unit.frames, all_pairs=False)
     rpe.process_data((gt, est))
-    log = (seq_dir / f"{s}.log").read_text(errors="ignore") if (seq_dir / f"{s}.log").exists() else ""
+    log = log_f.read_text(errors="ignore") if log_f.exists() else ""
     return dict(ate=1e3 * ape.get_statistic(metrics.StatisticsType.rmse),
                 rpe=1e3 * rpe.get_statistic(metrics.StatisticsType.rmse),
                 n=est.num_poses, v1=log.count("start VIBA 1"), v2=log.count("start VIBA 2"),
@@ -39,11 +38,15 @@ def score(seq_dir: Path):
 
 
 def main() -> None:
-    for run in map(Path, sys.argv[1:]):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("prefixes", nargs="+")
+    ap.add_argument("--results", type=Path, default=Path("results"))
+    a = ap.parse_args()
+    for run in a.prefixes:
         print(f"\n## {run}\n\n| seq | ATE mm | RPE 1 s mm | poses | VIBA1/2 | resets |\n|---|---|---|---|---|---|")
         rows = []
-        for seq in sorted(p for p in run.iterdir() if p.is_dir() and p.name.startswith("seq")):
-            r = score(seq)
+        for seq in sorted(a.results.glob("seq*/")):
+            r = score(seq, run)
             if r is None:
                 print(f"| {seq.name} | FAILED | | | | |")
                 continue

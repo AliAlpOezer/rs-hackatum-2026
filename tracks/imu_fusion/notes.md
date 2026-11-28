@@ -91,17 +91,17 @@ step 1 table above. Earlier `eskf.py` revisions differ only by tensor noise inpu
 and the optional `rscale` hook (step 3), so the default path is unchanged.
 
 evo comparison (2026-11-28): `uv run python tracks/imu_fusion/compare_evo.py <raw_root> results [--all]`
-compares ORB-SLAM3 stereo, `results/seqNN/orbslam3-imu-fusion.txt` (step 1 ESKF) and ORB-SLAM3's own
+compares ORB-SLAM3 stereo, `results/seqNN/orbslam3_stereo_eskf.txt` (step 1 ESKF) and ORB-SLAM3's own
 stereo-inertial mode; table + per-sequence plots in `results/imu_fusion/compare/`. evo RPE is in the
 local frame (relative pose), so it differs from `score.py`'s world-frame RPE.
-Stereo was rerun on main (`results_euroc_color/stereo/seqNN/f_seqNN.txt`, differs from the 270af5a
-run), so `orbslam3-imu-fusion.txt` was regenerated from the new stereo. Means (ATE / RPE 1 s mm /
+Stereo was rerun on main (now `results/seqNN/orbslam3_stereo.txt`, differs from the 270af5a
+run), so `orbslam3_stereo_eskf.txt` was regenerated from the new stereo. Means (ATE / RPE 1 s mm /
 RPE rot deg): stereo 2.17 / 2.40 / 0.229, fusion 2.11 / 2.22 / 0.220, stereo-inertial 2.35 / 2.32 /
 0.229 (seq04 lost tracking, 218/602 poses). Fusion beats stereo on ATE in all 10 sequences and
 beats stereo-inertial on ATE in 7 of 10; stereo-inertial wins seq10 RPE (7.81 vs 8.26 mm).
 
 ESKF on stereo-inertial (2026-11-28): same filter, input = ORB-SLAM3 stereo-inertial
-(`results/seqNN/orbslam3-stereo-inertial-imu-fusion.txt`, `si_fusion` in compare_evo.py).
+(`results/seqNN/orbslam3_si_eskf.txt`, `si_fusion` in compare_evo.py).
 Means: stereo-inertial 2.35 / 2.32 / 0.229 -> si_fusion 2.29 / 2.22 / 0.224; ATE better on all 10
 sequences, best seq10 RPE overall (7.38 mm). Still behind fusion on plain stereo in ATE (2.11).
 Bug fixed on the way: gravity was averaged over all IMU samples, also those outside the camera
@@ -115,12 +115,12 @@ so VIBA 2 ran in 0/10 and VIBA 1 in 5/10 (biases/gravity never refined). seq04 l
 "Not enough motion" resets (KF dist 0.004-0.006 < initMinMotion 0.005).
 Change (ORB_SLAM3 ras-changes): yaml keys IMU.vibaTime1/2 (defaults 5/15 = stock), run_euroc_color.sh
 defaults vibaTime 1.5 / 3.0, initMinMotion 0.002, nFeatures 3000 (inertial), optional env overrides
-ORB_N_FEATURES / STEREO_THDEPTH / ORB_INI_FAST / ORB_MIN_FAST. Score: `eval_runs.py <run>/stereo_inertial`
+ORB_N_FEATURES / STEREO_THDEPTH / ORB_INI_FAST / ORB_MIN_FAST. Score: `eval_runs.py orbslam3_<run>`
 (evo, SE3 ATE, RPE 30 frames, mm). Run-to-run noise ~0.05 mm (seq01 stock repeat 1.82 vs 1.88; nf3000 repeat).
 
-| Run (results/...) | mean ATE / RPE 1 s mm | poses | VIBA1/2 seqs |
+| Run (results/seqNN/orbslam3_<run>.txt) | mean ATE / RPE 1 s mm | poses | VIBA1/2 seqs |
 |---|---|---|---|
-| stereo (results_euroc_color) | 2.17 / 2.41 | 6004 | - |
+| stereo | 2.17 / 2.41 | 6004 | - |
 | stereo_inertial baseline | 2.35 / 2.32 | 5603 | 5/0 |
 | si_viba (VIBA 1.5/3, minMotion 0.002) | 2.31 / 2.31 | 5984 | 10/10 |
 | si_nf2500 | 2.24 / 2.24 | 5984 | 10/10 |

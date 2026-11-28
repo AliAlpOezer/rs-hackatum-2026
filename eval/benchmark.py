@@ -56,12 +56,12 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = []
-    for seq_dir in sorted(p for p in args.results.iterdir() if p.is_dir()):
+    for seq_dir in sorted(p for p in args.results.glob("seq*") if p.is_dir()):
         seq = seq_dir.name
         ts = args.frames_root / seq / "timestamps.txt"
         n_frames = len(ts.read_text().split()) if ts.exists() else None
         gt = args.gt_root / seq / "gt.txt"
-        for est in sorted(seq_dir.glob("*.txt")):
+        for est in sorted(p for p in seq_dir.glob("*.txt") if p.name != "gt.txt"):
             n_poses = len(np.loadtxt(est, ndmin=2))
             row = {"seq": seq, "method": est.stem, "poses": n_poses, "frames": n_frames,
                    "coverage": n_poses / n_frames if n_frames else None, "note": ""}

@@ -3,10 +3,10 @@
     uv run python tracks/imu_fusion/compare_evo.py <raw_root> results [--out DIR] [--all]
 
 <raw_root>/seqNN/trajectory.txt is the R&S ground truth (ms timestamps). Estimates:
-stereo = results/results_euroc_color/stereo/seqNN/f_seqNN.txt, imu_fusion =
-results/seqNN/orbslam3-imu-fusion.txt, stereo_inertial = ORB-SLAM3's own tightly coupled
-mode (results/results_euroc_color/stereo_inertial/seqNN/f_seqNN.txt), si_fusion = the ESKF run on
-stereo_inertial (results/seqNN/orbslam3-stereo-inertial-imu-fusion.txt); --all adds eskf_learned / eskf_trust (steps 2-3).
+stereo = results/seqNN/orbslam3_stereo.txt, imu_fusion =
+results/seqNN/orbslam3_stereo_eskf.txt, stereo_inertial = ORB-SLAM3's own tightly coupled
+mode (results/seqNN/orbslam3_si.txt), si_fusion = the ESKF run on
+stereo_inertial (results/seqNN/orbslam3_si_eskf.txt); --all adds eskf_learned / eskf_trust (steps 2-3).
 Every estimate is SE(3)-aligned to GT (both are metric). Reports ATE translation, RPE 1 s
 translation and RPE 1 s rotation, writes <out>/compare.md, per sequence <out>/seqNN.png (trajectory +
 APE over time) and <out>/seqNN_rpe.png (RPE over time), and <out>/summary.png (ATE + RPE per sequence).
@@ -32,10 +32,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "eval"))
 from evaluate import ate  # noqa: E402
 
 METHODS = {
-    "stereo": "results_euroc_color/stereo/{seq}/f_{seq}.txt",
-    "imu_fusion": "{seq}/orbslam3-imu-fusion.txt",
-    "stereo_inertial": "results_euroc_color/stereo_inertial/{seq}/f_{seq}.txt",
-    "si_fusion": "{seq}/orbslam3-stereo-inertial-imu-fusion.txt",
+    "stereo": "{seq}/orbslam3_stereo.txt",
+    "imu_fusion": "{seq}/orbslam3_stereo_eskf.txt",
+    "stereo_inertial": "{seq}/orbslam3_si.txt",
+    "si_fusion": "{seq}/orbslam3_si_eskf.txt",
 }
 EXTRA = {"eskf_learned": "{seq}/eskf_learned.txt", "eskf_trust": "{seq}/eskf_trust.txt"}
 COLORS = {"stereo": "tab:blue", "imu_fusion": "tab:orange", "stereo_inertial": "tab:purple", "si_fusion": "tab:brown", "eskf_learned": "tab:green",
@@ -87,7 +87,7 @@ def main() -> None:
     ap.add_argument("--all", action="store_true", help="also compare eskf_learned / eskf_trust")
     ap.add_argument("--methods", nargs="+", metavar="NAME=PATTERN",
                     help="compare these instead of the defaults; PATTERN is relative to <results> with {seq}, "
-                         "e.g. si_nf3000=si_nf3000/stereo_inertial/{seq}/f_{seq}.txt (a bare NAME picks a default)")
+                         "e.g. si_nf3000={seq}/orbslam3_si_nf3000.txt (a bare NAME picks a default)")
     ap.add_argument("--window", type=float, default=1.0, help="RPE window [s]")
     ap.add_argument("--max-diff", type=float, default=0.01, help="timestamp association tolerance [s]")
     a = ap.parse_args()

@@ -1,7 +1,7 @@
 """Compare the fusion steps per sequence: ATE, RPE and rotation error after SE(3) alignment.
 
 Complements eval/evaluate.py, which does not report rotation error. Estimates are read
-from results/<seq>/<method>.txt (Jonas's stereo from results/results_euroc_color/stereo/),
+from results/<seq>/<method>.txt (ORB-SLAM3 stereo = results/<seq>/orbslam3_stereo.txt),
 ground truth from <gt_dir>/<seq>/trajectory.txt (the raw R&S layout, ms timestamps).
 
     python tracks/imu_fusion/score.py "G:/My Drive/dataset_extracted" results
@@ -14,7 +14,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 
 METHODS = {
-    "orbslam3_stereo": "results_euroc_color/stereo/f_{seq}.txt",
+    "orbslam3_stereo": "{seq}/orbslam3_stereo.txt",
     "eskf": "{seq}/eskf.txt",
     "eskf_learned": "{seq}/eskf_learned.txt",
     "eskf_trust": "{seq}/eskf_trust.txt",

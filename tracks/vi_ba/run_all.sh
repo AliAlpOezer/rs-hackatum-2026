@@ -12,8 +12,8 @@ REPO_WSL="/mnt/c/Users/alial/dev/rs-hackatum-2026"
 for seq in $SEQS; do
   echo "=== $seq"
   uv run -q python tracks/vi_ba/frontend.py "$RAW/$seq" "$WORK/$seq" \
-    --init results/results_euroc_color/stereo/f_$seq.txt | tail -1
+    --init results/$seq/orbslam3_stereo.txt | tail -1
   wsl -d Ubuntu -- bash -lc "cd $REPO_WSL && ~/.local/bin/uv run -q --no-project --python 3.12 \
     --with gtsam --with scipy --with numpy python tracks/vi_ba/backend.py $WORK/$seq \
-    results/results_euroc_color/stereo/f_$seq.txt results/$seq/vi_ba.txt" | grep -E "offset|dropped"
+    results/$seq/orbslam3_stereo.txt results/$seq/vi_ba.txt" | grep -E "offset|dropped"
 done
