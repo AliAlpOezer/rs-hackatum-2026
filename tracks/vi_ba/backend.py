@@ -49,6 +49,8 @@ def main() -> None:
     ap.add_argument("init", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--iters", type=int, default=100)
+    ap.add_argument("--no-imu", action="store_true", help="stereo-only BA (ablation)")
+    ap.add_argument("--reject-px", type=float, default=3.0, help="drop observations above this after a first solve; 0 = off")
     a = ap.parse_args()
 
     z = np.load(a.work / "tracks.npz")
@@ -90,14 +92,16 @@ def main() -> None:
     vel0 = np.gradient(np.array([T[:3, 3] for T in T_wb0]), t, axis=0)
     for i, T in enumerate(T_wb0):
         vals.insert(X(i), gtsam.Pose3(T))
-        vals.insert(V(i), vel0[i])
-        vals.insert(B(i), gtsam.imuBias.ConstantBias())
+        if not a.no_imu:
+            vals.insert(V(i), vel0[i])
+            vals.insert(B(i), gtsam.imuBias.ConstantBias())
     graph.add(gtsam.PriorFactorPose3(X(0), gtsam.Pose3(T_wb0[0]), gtsam.noiseModel.Isotropic.Sigma(6, 1e-4)))
-    graph.add(gtsam.PriorFactorVector(V(0), vel0[0], gtsam.noiseModel.Isotropic.Sigma(3, 0.1)))
-    graph.add(gtsam.PriorFactorConstantBias(B(0), gtsam.imuBias.ConstantBias(),
+    if not a.no_imu:
+      graph.add(gtsam.PriorFactorVector(V(0), vel0[0], gtsam.noiseModel.Isotropic.Sigma(3, 0.1)))
+      graph.add(gtsam.PriorFactorConstantBias(B(0), gtsam.imuBias.ConstantBias(),
                                             gtsam.noiseModel.Diagonal.Sigmas(np.r_[[0.2] * 3, [0.02] * 3])))
 
-    for i in range(len(t) - 1):
+    for i in range(0 if a.no_imu else len(t) - 1):
         pim = gtsam.PreintegratedCombinedMeasurements(params, gtsam.imuBias.ConstantBias())
         m = np.flatnonzero((t_imu >= t[i]) & (t_imu < t[i + 1]))
         ts = np.r_[t[i], t_imu[m], t[i + 1]]
@@ -133,6 +137,16 @@ def main() -> None:
     print(f"error before {graph.error(vals):.4g}")
     res = gtsam.LevenbergMarquardtOptimizer(graph, vals, lm).optimize()
     print(f"error after  {graph.error(res):.4g}")
+    if a.reject_px > 0:  # drop stereo observations that stay far off after the first solve
+        g2, dropped = gtsam.NonlinearFactorGraph(), 0
+        for k in range(graph.size()):
+            f = graph.at(k)
+            if isinstance(f, gtsam.GenericStereoFactor3D) and                     np.linalg.norm(f.unwhitenedError(res)) > a.reject_px:
+                dropped += 1
+                continue
+            g2.add(f)
+        res = gtsam.LevenbergMarquardtOptimizer(g2, res, lm).optimize()
+        print(f"dropped {dropped} observations > {a.reject_px} px, error {g2.error(res):.4g}")
 
     rows = []
     for i in range(len(t)):
@@ -140,6 +154,8 @@ def main() -> None:
         rows.append(np.r_[t[i], T[:3, 3], R.from_matrix(T[:3, :3]).as_quat()])
     a.out.parent.mkdir(parents=True, exist_ok=True)
     np.savetxt(a.out, np.array(rows), fmt="%.9f")
+    if a.no_imu:
+        return
     b = res.atConstantBias(B(len(t) - 1))
     print(f"final bias acc {np.round(b.accelerometer(), 3)} gyro {np.round(b.gyroscope(), 4)}")
 

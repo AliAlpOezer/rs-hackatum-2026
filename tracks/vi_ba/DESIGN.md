@@ -82,3 +82,12 @@ a pose-level filter cannot undo stereo drift).
   stereo-only BA), the hard-coded noise densities, and outlier landmarks (no
   reprojection-based rejection yet). Next: ablate on seq01 (stereo-only BA without IMU
   factors; then IMU on), and only then run all ten sequences.
+- 2026-11-28: seq01 ablation (ATE SE3 / RPE 1 s mm, scale): stereo 1.9 / 2.4 (0.995);
+  stereo-only BA 2.3 / 2.2 (1.003); + 3 px rejection 2.0 / 2.2 (1.001); VI-BA 2.3 / 2.3
+  (1.003); VI-BA + rejection 2.0 / 2.2 (1.001). The regression comes from our visual
+  front end, not the IMU: stereo-only BA is just as bad, and the IMU adds nothing on top.
+  17% of observations are > 3 px off after the first solve, so the tracks are noisy.
+  Rejection is now on by default (`--reject-px 3`). Next, for all sequences rather than
+  seq10: front-end quality (subpixel disparity from SGBM is quantized to 1/16 px but
+  sampled at the rounded pixel; refine per corner, or use KLT left->right seeded with the
+  SGBM disparity), then IMU noise values, then all ten sequences.
