@@ -89,3 +89,13 @@ Reproducibility: `results/seqNN/eskf.txt` was regenerated with the final `eskf.p
 --pos 4e-3` (the original step 1 run kept only seq01/seq10); seq01, 05, 10 match the
 step 1 table above. Earlier `eskf.py` revisions differ only by tensor noise inputs (step 2)
 and the optional `rscale` hook (step 3), so the default path is unchanged.
+
+Time-shift check (2026-11-28, `time_shift.py`, branch vi-architecture): read each pose at
+t - d, d in -20..+20 ms (0.5 ms steps), ATE SE3 vs R&S GT. Hypothesis from the earlier
+rotation-rate correlation: GT lags our poses by a constant ~7-8 ms. Rejected:
+- per-sequence best d scatters from -14 ms (seq10) to +9 ms (seq08), no common value;
+- one global d chosen leave-one-sequence-out is slightly worse than no shift
+  (stereo 2.35 -> 2.36 mm, ESKF 2.28 -> 2.29 mm mean ATE);
+- per-sequence optima would help (seq10 9.28 -> 8.85 mm for ESKF) but need GT to find,
+  so they are unusable on seq11-20.
+Same picture for stereo, step 1 and step 3. Do not apply a timestamp shift to submissions.
