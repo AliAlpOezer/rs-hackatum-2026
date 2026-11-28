@@ -9,6 +9,8 @@
 #   0001-build-cxx17.patch           -std=c++11 -> c++17 (Pangolin 0.9 headers need C++17)
 #   0002-fastinit-v1-settings.patch  read IMU.fastInit from File.version 1.0 yaml files
 #                                    (upstream only reads it in the legacy parser)
+#   0003-subpixel-keypoints.patch    ORBextractor.subPixel: cornerSubPix on left keypoints,
+#                                    stereo matcher keeps the subpixel offset (0 = stock)
 # Env overrides: ORB_SLAM3_DIR, PANGOLIN_DIR, JOBS.
 set -euo pipefail
 

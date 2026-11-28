@@ -176,7 +176,7 @@ def write_sensor_yamls(calib: dict, imu_rate: float, noise: dict, mav0: Path) ->
 
 def orbslam3_yaml(kind: str, calib: dict, T_imu_cam0: np.ndarray, imu_rate: float, noise: dict,
                   noise_note: str, gray: bool, fast_init: bool, n_features: int | None,
-                  th_depth: float | None) -> str:
+                  th_depth: float | None, subpixel: int = 0, handheld_init: bool = False) -> str:
     """ORB-SLAM3 settings, File.version 1.0. kind: stereo, stereo_inertial or mono_inertial."""
     left, right = calib["left"], calib["right"]
     stereo = kind.startswith("stereo")
@@ -216,9 +216,20 @@ def orbslam3_yaml(kind: str, calib: dict, T_imu_cam0: np.ndarray, imu_rate: floa
                 "IMU.InsertKFsWhenLost: 1",
                 "# 1 skips the stereo-inertial 'not enough acceleration' init check;",
                 "# needs tracks/orbslam3/patches/0002 (ignored by a stock build)",
-                f"IMU.fastInit: {int(fast_init)}"]
+                f"IMU.fastInit: {int(fast_init or handheld_init)}"]
+        if handheld_init:
+            # Stock thresholds assume drone motion: a 2 cm / 10 s "Not enough motion" check and
+            # VIBA 1 / 2 at 5 s / 15 s of motion, which ~20 s handheld clips never reach.
+            # Read only by the JunkyDeveloper/ORB_SLAM3 fork (init keys on ras-changes,
+            # vibaTime on Jonas's build); a stock build ignores them.
+            out += ["# IMU init schedule for slow handheld motion (fork keys, see comment in zed_to_euroc.py)",
+                    "IMU.initMinMotion: 0.002", "IMU.initMinTime: 3.0", "IMU.initResetTime: 10.0",
+                    "IMU.vibaTime1: 1.5", "IMU.vibaTime2: 3.0"]
     out += ["", f"ORBextractor.nFeatures: {n_features}", "ORBextractor.scaleFactor: 1.2",
-            "ORBextractor.nLevels: 8", "ORBextractor.iniThFAST: 20", "ORBextractor.minThFAST: 7", ""]
+            "ORBextractor.nLevels: 8", "ORBextractor.iniThFAST: 20", "ORBextractor.minThFAST: 7",
+            "# N > 0: refine left keypoints with a (2N+1)^2 cornerSubPix window;",
+            "# needs tracks/orbslam3/patches/0003 (ignored by a stock build)",
+            f"ORBextractor.subPixel: {subpixel}", ""]
     out += [f"Viewer.{k}: {v}" for k, v in (
         ("KeyFrameSize", "0.05"), ("KeyFrameLineWidth", "1.0"), ("GraphLineWidth", "0.9"),
         ("PointSize", "2.0"), ("CameraSize", "0.08"), ("CameraLineWidth", "3.0"),
@@ -299,7 +310,8 @@ def convert(seq: Path, out: Path, args: argparse.Namespace) -> None:
     T_imu_cam0 = write_sensor_yamls(calib, imu_rate, noise, mav0)
     for kind in ("stereo", "stereo_inertial", "mono_inertial"):
         text = orbslam3_yaml(kind, calib, T_imu_cam0, imu_rate, noise, note, args.gray,
-                             args.fast_init, args.n_features, args.th_depth)
+                             args.fast_init, args.n_features, args.th_depth, args.subpixel,
+                             args.handheld_init)
         (out / f"orbslam3_{kind}.yaml").write_text(text)
 
     shutil.copy2(seq / "calibration.json", out / "calibration.json")
@@ -348,6 +360,10 @@ def main() -> None:
     parser.add_argument("--fast-init", action="store_true", help="IMU.fastInit: 1 (needs the ORB-SLAM3 patch)")
     parser.add_argument("--n-features", type=int, help="ORBextractor.nFeatures (default: EuRoC scaled by area)")
     parser.add_argument("--th-depth", type=float, help="Stereo.ThDepth in baselines (default: EuRoC disparity)")
+    parser.add_argument("--subpixel", type=int, default=0, metavar="N",
+                        help="ORBextractor.subPixel half-window, 0 = off (needs patches/0003)")
+    parser.add_argument("--handheld-init", action="store_true",
+                        help="relaxed IMU init schedule for inertial yamls, implies --fast-init (fork keys)")
     args = parser.parse_args()
 
     if not shutil.which("ffmpeg"):
