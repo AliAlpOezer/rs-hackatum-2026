@@ -18,6 +18,7 @@ METHODS = {
     "eskf": "{seq}/eskf.txt",
     "eskf_learned": "{seq}/eskf_learned.txt",
     "eskf_trust": "{seq}/eskf_trust.txt",
+    "vi_ba": "{seq}/vi_ba.txt",
 }
 RPE_FRAMES = 30  # ~1 s at 30 Hz
 

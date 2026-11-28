@@ -51,6 +51,40 @@ stereo-inertial output as body poses (no `T_b_c1`) gives RPE 1 s 0.645 m instead
   IMU sensors, `T_world_body`; only the largest map is saved, so a reset loses
   the frames before it from the file.
 
+## Subpixel keypoints (patch 0003, 2026-11-28, not yet run in ORB-SLAM3)
+
+Why: the error budget (`tracks/vi_ba/DESIGN.md`) leaves ~2 mm of slow drift, which no
+pose-level filter removed. Stock ORB-SLAM3 keypoints sit on the integer grid of their
+pyramid level (1.2^level px at full resolution); only the stereo `uR` gets a parabola fit.
+
+Offline check (Python, OpenCV 5.1): two copies of a real `left.mp4` frame shifted by a
+known subpixel offset, FAST threshold 20, nearest-neighbour corner matching; error of
+the matched displacement, median / RMS in full-resolution px, 5 shifts x 4 frames:
+
+| Level | integer | N=3, all refined | N=5, all refined | N=5, keep only shift < 2 px |
+|---|---|---|---|---|
+| 0 (seq01) | 0.47 / 0.72 | 0.20 / 0.58 | 0.15 / 0.51 | 0.43 / 0.78 |
+| 2 (seq01) | 0.73 / 1.13 | 0.31 / 0.93 | 0.24 / 0.80 | 0.62 / 1.17 |
+| 0 (seq10) | 0.47 / 0.71 | 0.20 / 0.57 | 0.16 / 0.50 | 0.43 / 0.76 |
+
+- Any reject threshold is worse than none: a corner refined in one frame and not in the
+  next carries a systematic offset. `cornerSubPix` never leaves its window (max shift
+  = N), median shift 1.7 px for N=5 on a seq01 frame, so the refined point is a different, gradient-defined
+  corner location, consistent across frames.
+- Limits: pure translation and identical interpolation in both copies, no blur, rotation or
+  scale change; it shows localisation repeatability, not ATE. Only an ORB-SLAM3 run decides.
+- Matcher fix: the stereo correlation compares the left patch at `round(uL/s)`, so stock
+  `uR` is relative to that integer centre. The patch computes `uR = uL - s*(round(uL/s) - uR_level)`,
+  identical to stock when `uL` is on the grid.
+
+| Date | Mode | Settings | subPixel | ATE SE3 mean [mm] | RPE 1 s mean [mm] | seq10 ATE | Notes |
+|---|---|---|---|---|---|---|---|
+| | stereo | 3000 features | 0 | | | | baseline, run twice |
+| | stereo | 3000 features | 5 | | | | |
+| | stereo_inertial | `--handheld-init`, 3000 features | 0 | | | | baseline, run twice |
+| | stereo_inertial | `--handheld-init`, 3000 features | 3 | | | | |
+| | stereo_inertial | `--handheld-init`, 3000 features | 5 | | | | |
+
 ## Open items
 
 - IMU noise values are placeholders. The synthetic quiet-window estimate is flagged
