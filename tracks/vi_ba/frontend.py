@@ -48,7 +48,16 @@ def stereo(left, right, pts):
     x = np.clip(np.round(pts[:, 0, 0]).astype(int), 0, left.shape[1] - 1)
     y = np.clip(np.round(pts[:, 0, 1]).astype(int), 0, left.shape[0] - 1)
     d = disp[y, x]
-    return pts[:, 0, 0] - d, d > MIN_DISP
+    ok = d > MIN_DISP
+    # subpixel refinement: KLT left->right seeded with the SGBM disparity, kept only if it
+    # stays on the row and agrees with SGBM
+    seed = pts.copy()
+    seed[:, 0, 0] -= np.where(ok, d, 0)
+    pr, s, _ = cv2.calcOpticalFlowPyrLK(left, right, pts, seed, flags=cv2.OPTFLOW_USE_INITIAL_FLOW,
+                                        **{**LK, "maxLevel": 1})
+    dk = pts[:, 0, 0] - pr[:, 0, 0]
+    ok &= (s[:, 0] == 1) & (np.abs(pr[:, 0, 1] - pts[:, 0, 1]) < 1.0) & (np.abs(dk - d) < 1.0)
+    return pts[:, 0, 0] - dk, ok
 
 
 def main() -> None:

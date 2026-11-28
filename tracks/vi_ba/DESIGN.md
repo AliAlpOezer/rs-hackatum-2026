@@ -91,3 +91,10 @@ a pose-level filter cannot undo stereo drift).
   seq10: front-end quality (subpixel disparity from SGBM is quantized to 1/16 px but
   sampled at the rounded pixel; refine per corner, or use KLT left->right seeded with the
   SGBM disparity), then IMU noise values, then all ten sequences.
+- 2026-11-28: subpixel stereo (KLT left->right seeded by SGBM, row < 1 px, agrees with
+  SGBM < 1 px). seq01: outliers after first solve 17% -> 8%, RPE 1 s 2.0 mm (best of all
+  methods; stereo 2.4) but ATE 2.7 mm (stereo 1.9). Lower RPE with higher ATE = low-
+  frequency drift: our tracks are short (median 6 frames) and never re-identify old
+  landmarks, while ORB-SLAM3 matches against its map and closes loops. Structural next
+  step for all sequences: long-term data association (descriptor matching of new
+  corners against existing landmarks, loop-closure factors), not more per-frame tuning.
