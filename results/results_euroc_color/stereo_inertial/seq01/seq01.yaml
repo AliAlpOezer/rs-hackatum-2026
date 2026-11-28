@@ -51,7 +51,7 @@ IMU.InsertKFsWhenLost: 1
 # needs tracks/orbslam3/patches/0002 (ignored by a stock build)
 IMU.fastInit: 1
 
-ORBextractor.nFeatures: 1900
+ORBextractor.nFeatures: 3000
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 8
 ORBextractor.iniThFAST: 20
@@ -67,7 +67,9 @@ Viewer.ViewpointX: 0.0
 Viewer.ViewpointY: -0.7
 Viewer.ViewpointZ: -1.8
 Viewer.ViewpointF: 500.0
-IMU.initMinMotion: 0.005
+IMU.initMinMotion: 0.002
 IMU.initMinTime: 3.0
 IMU.initResetTime: 10.0
 IMU.initDebug: 1
+IMU.vibaTime1: 1.5
+IMU.vibaTime2: 3.0
