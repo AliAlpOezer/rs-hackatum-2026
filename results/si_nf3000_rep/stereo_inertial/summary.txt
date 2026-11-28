@@ -1,0 +1,10 @@
+seq01 598/600 frames, 27 KFs
+seq02 597/599 frames, 26 KFs
+seq03 598/600 frames, 27 KFs
+seq04 599/601 frames, 27 KFs
+seq05 599/601 frames, 27 KFs
+seq06 598/600 frames, 26 KFs
+seq07 599/601 frames, 28 KFs
+seq08 599/601 frames, 27 KFs
+seq09 599/601 frames, 26 KFs
+seq10 598/600 frames, 55 KFs

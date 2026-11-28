@@ -107,3 +107,28 @@ sequences, best seq10 RPE overall (7.38 mm). Still behind fusion on plain stereo
 Bug fixed on the way: gravity was averaged over all IMU samples, also those outside the camera
 time range; seq04 stereo-inertial (218/602 poses) gave |g| 9.16 and ATE 4.35 mm. Now only IMU
 inside the trajectory's time range (|g| 9.81, ATE 1.26 mm); full-coverage outputs move < 0.004 mm.
+
+ORB-SLAM3 stereo-inertial tuning (2026-11-28): no EKF in front of the IMU (smoothing breaks the
+preintegration white-noise model and would count vision twice). Instead fixed the init schedule.
+Finding: stock VIBA 1 / VIBA 2 fire at mTinit 5 s / 15 s; on our ~20 s sequences mTinit ends at 3-7 s,
+so VIBA 2 ran in 0/10 and VIBA 1 in 5/10 (biases/gravity never refined). seq04 lost 383 frames to
+"Not enough motion" resets (KF dist 0.004-0.006 < initMinMotion 0.005).
+Change (ORB_SLAM3 ras-changes): yaml keys IMU.vibaTime1/2 (defaults 5/15 = stock), run_euroc_color.sh
+defaults vibaTime 1.5 / 3.0, initMinMotion 0.002, nFeatures 3000 (inertial), optional env overrides
+ORB_N_FEATURES / STEREO_THDEPTH / ORB_INI_FAST / ORB_MIN_FAST. Score: `eval_runs.py <run>/stereo_inertial`
+(evo, SE3 ATE, RPE 30 frames, mm). Run-to-run noise ~0.05 mm (seq01 stock repeat 1.82 vs 1.88; nf3000 repeat).
+
+| Run (results/...) | mean ATE / RPE 1 s mm | poses | VIBA1/2 seqs |
+|---|---|---|---|
+| stereo (results_euroc_color) | 2.17 / 2.41 | 6004 | - |
+| stereo_inertial baseline | 2.35 / 2.32 | 5603 | 5/0 |
+| si_viba (VIBA 1.5/3, minMotion 0.002) | 2.31 / 2.31 | 5984 | 10/10 |
+| si_nf2500 | 2.24 / 2.24 | 5984 | 10/10 |
+| si_nf3000 / si_nf3000_rep | 2.15 / 2.26, 2.20 / 2.24 | 5984 | 10/10 |
+| si_th35 / si_th60 | 2.22 / 2.36, 2.21 / 2.34 | 5984 | 10/10 |
+| si_fast15 (FAST 15/5) | 2.28 / 2.35 | 5984 | 10/10 |
+| si_nf3000_th60 | 2.19 / 2.29 | 5984 | 10/10 |
+
+Conclusion: VIBA fix makes all sequences complete IMU init and fixes seq04 tracking; ATE gain itself is
+small (mostly seq10 8.96 -> 8.38). 3000 features is the real ATE lever (~2.18, ties stereo, RPE better).
+ThDepth and FAST changes are within noise. seq10 still ~7.5-8 mm: visual drift remains.
