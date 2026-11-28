@@ -98,3 +98,9 @@ a pose-level filter cannot undo stereo drift).
   landmarks, while ORB-SLAM3 matches against its map and closes loops. Structural next
   step for all sequences: long-term data association (descriptor matching of new
   corners against existing landmarks, loop-closure factors), not more per-frame tuning.
+- 2026-11-28: long-term landmark re-identification added (`reid.py`, `frontend.py --init`):
+  lost tracks keep their last stereo world point and ORB descriptor; new corners within
+  15 px of a landmark's projection (initial stereo pose) and Hamming <= 40 with ratio 0.8
+  reuse the old track id. Not yet evaluated. The first all-ten run (before reid) was
+  stopped by Claude Code for low system memory after seq01-02 (seq03 back end cut off);
+  run sequences one at a time with SEQS="seqNN" and few other apps open.

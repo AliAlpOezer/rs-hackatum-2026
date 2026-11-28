@@ -11,8 +11,14 @@ import argparse
 import shutil
 from pathlib import Path
 
+import json
+
 import cv2
 import numpy as np
+from scipy.spatial.transform import Rotation as R
+from scipy.spatial.transform import Slerp
+
+from reid import Landmarks, describe
 
 MAX_CORNERS = 300
 MIN_TRACKS = 150
@@ -64,11 +70,24 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("seq", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--init", type=Path, help="stereo trajectory (TUM T_world_cam) for long-term landmark matching")
     a = ap.parse_args()
 
     t = np.loadtxt(a.seq / "timestamps.csv", delimiter=",", skiprows=1) / 1e3
     cl, cr = cv2.VideoCapture(str(a.seq / "left.mp4")), cv2.VideoCapture(str(a.seq / "right.mp4"))
     obs = []  # (frame, track, uL, uR, v)
+    T_wc, lms, pw, dsc, relinked = None, None, {}, {}, 0
+    if a.init:
+        cal = json.loads((a.seq / "calibration.json").read_text())
+        c = cal["left"]
+        fx, cx, cy, base = c["fx"], c["cx"], c["cy"], cal["baseline_m"]
+        init = np.loadtxt(a.init)
+        q = np.clip(t, init[0, 0], init[-1, 0])
+        rot = Slerp(init[:, 0], R.from_quat(init[:, 4:8]))(q).as_matrix()
+        T_wc = np.tile(np.eye(4), (len(t), 1, 1))
+        T_wc[:, :3, :3] = rot
+        T_wc[:, :3, 3] = np.stack([np.interp(q, init[:, 0], init[:, k]) for k in (1, 2, 3)], 1)
+        lms = Landmarks(fx, c["fy"], cx, cy, c["width"], c["height"])
     prev, pts, ids, next_id = None, np.zeros((0, 1, 2), np.float32), np.zeros(0, int), 0
     for f in range(len(t)):
         okl, L = cl.read()
@@ -82,6 +101,9 @@ def main() -> None:
                 _, inl = cv2.findFundamentalMat(prev_pts[ok], pts[ok], cv2.FM_RANSAC, RANSAC_PX, 0.999)
                 if inl is not None:
                     ok[np.flatnonzero(ok)[inl[:, 0] == 0]] = False
+            if lms is not None:  # lost tracks become landmarks for later re-identification
+                lost = [i for i in ids[~ok] if i in pw and i in dsc]
+                lms.add(lost, [pw.pop(i) for i in lost], [dsc.pop(i) for i in lost])
             pts, ids = pts[ok], ids[ok]
         if len(pts) < MIN_TRACKS:
             mask = np.full(L.shape, 255, np.uint8)
@@ -89,12 +111,26 @@ def main() -> None:
                 cv2.circle(mask, (int(x), int(y)), MIN_DIST, 0, -1)
             new = cv2.goodFeaturesToTrack(L, MAX_CORNERS - len(pts), 0.01, MIN_DIST, mask=mask)
             if new is not None:
-                pts = np.concatenate([pts, new.astype(np.float32)])
-                ids = np.concatenate([ids, np.arange(next_id, next_id + len(new))])
+                new = new.astype(np.float32)
+                new_ids = np.arange(next_id, next_id + len(new))
                 next_id += len(new)
+                if lms is not None:
+                    d, valid = describe(L, new)
+                    old = lms.match(new, d, valid, T_wc[f], set(ids.tolist()))
+                    relinked += int((old >= 0).sum())
+                    new_ids = np.where(old >= 0, old, new_ids)
+                    for i, k in enumerate(new_ids):
+                        if valid[i]:
+                            dsc[k] = d[i]
+                pts = np.concatenate([pts, new])
+                ids = np.concatenate([ids, new_ids])
         uR, ok = stereo(L, Rr, pts)
         for k in np.flatnonzero(ok):
             obs.append((f, ids[k], pts[k, 0, 0], uR[k], pts[k, 0, 1]))
+            if lms is not None:  # latest world point of the track, from stereo depth
+                zc = fx * base / (pts[k, 0, 0] - uR[k])
+                pc = np.array([(pts[k, 0, 0] - cx) * zc / fx, (pts[k, 0, 1] - cy) * zc / c["fy"], zc, 1.0])
+                pw[ids[k]] = (T_wc[f] @ pc)[:3]
         prev, prev_pts = L, pts.copy()
         if f % 100 == 0:
             print(f"frame {f}: {len(pts)} tracks, {ok.sum()} stereo")
@@ -107,7 +143,7 @@ def main() -> None:
     lens = np.bincount(o[:, 1].astype(int))
     lens = lens[lens > 0]
     print(f"{len(o)} observations, {len(lens)} tracks, median length {np.median(lens):.0f} frames, "
-          f"median disparity {np.median(o[:, 2] - o[:, 3]):.1f} px")
+          f"median disparity {np.median(o[:, 2] - o[:, 3]):.1f} px, {relinked} re-identified")
 
 
 if __name__ == "__main__":
