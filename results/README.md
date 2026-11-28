@@ -24,6 +24,7 @@ plots/                       compare_evo.py plot sets
 | `orbslam3_si_<variant>` | stereo-inertial with early VIBA (1.5/3 s) + initMinMotion 0.002 (`tracks/imu_fusion/notes.md`): `viba` = that alone, `nf2500`/`nf3000` = ORB features, `th35`/`th60` = stereo ThDepth, `fast15` = FAST 15/5, `nf3000_th60`, `nf3000_rep` (repeat), `nf3000_noviba` = stock VIBA 5/15, `stockcheck` (seq01 stock repeat) |
 | `orbslam3_<run>_eskf` | ESKF IMU fusion on top of that run (`tracks/imu_fusion`) |
 | `eskf`, `eskf_learned`, `eskf_trust` | ESKF steps 1-3 (`tracks/imu_fusion/notes.md`) |
+| `<method>_smooth10[_gauss][_causal]` | 10-pose sliding-window mean of `<method>` (`tracks/smoothing/notes.md`) |
 | `orbslam3_stereo_v0`, `orbslam3_si_v0`, `orbslam3_mono_inertial` | older seq01-only runs |
 
 New ORB-SLAM3 run: `ORB_SLAM3/run_euroc_color.sh -m <mode> ... ../orbslam3_runs/<name>` then
