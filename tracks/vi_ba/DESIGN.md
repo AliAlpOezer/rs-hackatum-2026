@@ -62,3 +62,23 @@ a pose-level filter cannot undo stereo drift).
   IMU matters. Next: loosen the row gate (or gate on epipolar error scaled by motion),
   relax the temporal RANSAC threshold for fast motion, check `data/tools/check_stereo.py`
   output for the same effect, then write `backend.py`.
+- 2026-11-28: row-gate theory disproved: the per-frame median L/R row offset is never
+  above 2 px, so the 9 px was scatter from bad point-wise KLT matches. Temporal KLT is
+  fine (70-90% survive per frame at up to 17 px flow). Stereo now uses SGBM disparity
+  sampled at each corner: seq10 92k observations (was 39k), every frame has >= 53
+  observations from tracks spanning >= 3 frames (median 122).
+- 2026-11-28: `backend.py` v1 (all frames, LM, Huber 1 px, stereo poses as initial guess
+  only, step 1 noise densities, gravity from mean world-frame specific force). 25 s per
+  sequence in WSL. Offset estimate -12 ms on seq10 (matches the earlier measurement).
+  ATE SE3 / RPE 1 s (mm), `eval/evaluate.py --metric`:
+
+  | Seq | stereo | step 1 ESKF | VI-BA v1 |
+  |---|---|---|---|
+  | seq10 | 9.5 / 10.8 | 9.3 / 10.4 | 9.3 / **9.0** |
+  | seq01 | 1.9 / 2.4 | 1.9 / 2.1 | **2.3** / 2.3 (scale 1.003 vs 0.995) |
+
+  seq10 drift improves 13% but ATE does not move; seq01 regresses. Suspects, in order:
+  the scale shift on seq01 (SGBM disparity bias or baseline; compare landmark depth with
+  stereo-only BA), the hard-coded noise densities, and outlier landmarks (no
+  reprojection-based rejection yet). Next: ablate on seq01 (stereo-only BA without IMU
+  factors; then IMU on), and only then run all ten sequences.

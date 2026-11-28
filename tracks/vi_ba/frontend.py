@@ -2,12 +2,13 @@
 
     python tracks/vi_ba/frontend.py "G:/My Drive/dataset_extracted/seq10" ../vi_ba_work/seq10
 
-Writes <out>/tracks.npz: t (frame times, s), and per observation frame, track, uL, uR, v.
+Writes <out>/tracks.npz (plus copies of imu.csv and calibration.json): t (frame times, s), and per observation frame, track, uL, uR, v.
 Images are rectified with zero distortion (calibration.json), so a stereo match must lie
 on the same row.
 """
 
 import argparse
+import shutil
 from pathlib import Path
 
 import cv2
@@ -17,7 +18,7 @@ MAX_CORNERS = 300
 MIN_TRACKS = 150
 MIN_DIST = 20
 FB_MAX = 0.5      # px, forward-backward KLT error
-ROW_MAX = 1.0     # px, stereo row mismatch on rectified images
+RANSAC_PX = 2.0   # px, temporal fundamental-matrix inlier threshold
 MIN_DISP = 1.0    # px, ~18 m depth at fx 370, baseline 5 cm
 LK = dict(winSize=(21, 21), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
 
@@ -32,12 +33,22 @@ def klt(a, b, pts):
     return p1, ok
 
 
+SGBM = cv2.StereoSGBM_create(minDisparity=0, numDisparities=64, blockSize=5, P1=8 * 25, P2=32 * 25,
+                             disp12MaxDiff=1, uniquenessRatio=10, speckleWindowSize=100, speckleRange=2,
+                             mode=cv2.STEREO_SGBM_MODE_SGBM_3WAY)
+
+
 def stereo(left, right, pts):
-    """Match left points into the right image; returns (uR, ok)."""
-    pr, ok = klt(left, right, pts)
-    d = pts[:, 0, 0] - pr[:, 0, 0]
-    ok &= (np.abs(pr[:, 0, 1] - pts[:, 0, 1]) < ROW_MAX) & (d > MIN_DISP)
-    return pr[:, 0, 0], ok
+    """Disparity at each left point from semi-global matching along rows; returns (uR, ok).
+
+    Point-wise KLT left->right failed its forward-backward check on about half the corners
+    even in slow frames (DESIGN.md); SGBM uses the rectification directly.
+    """
+    disp = SGBM.compute(left, right).astype(np.float32) / 16.0
+    x = np.clip(np.round(pts[:, 0, 0]).astype(int), 0, left.shape[1] - 1)
+    y = np.clip(np.round(pts[:, 0, 1]).astype(int), 0, left.shape[0] - 1)
+    d = disp[y, x]
+    return pts[:, 0, 0] - d, d > MIN_DISP
 
 
 def main() -> None:
@@ -59,7 +70,7 @@ def main() -> None:
         if prev is not None and len(pts):
             pts, ok = klt(prev, L, pts)
             if ok.sum() >= 8:  # geometric outlier check between consecutive frames
-                _, inl = cv2.findFundamentalMat(prev_pts[ok], pts[ok], cv2.FM_RANSAC, 1.0, 0.999)
+                _, inl = cv2.findFundamentalMat(prev_pts[ok], pts[ok], cv2.FM_RANSAC, RANSAC_PX, 0.999)
                 if inl is not None:
                     ok[np.flatnonzero(ok)[inl[:, 0] == 0]] = False
             pts, ids = pts[ok], ids[ok]
@@ -80,6 +91,8 @@ def main() -> None:
             print(f"frame {f}: {len(pts)} tracks, {ok.sum()} stereo")
     o = np.array(obs)
     a.out.mkdir(parents=True, exist_ok=True)
+    for name in ("imu.csv", "calibration.json"):  # the WSL back end cannot read G:
+        shutil.copyfile(a.seq / name, a.out / name)
     np.savez_compressed(a.out / "tracks.npz", t=t, frame=o[:, 0].astype(int), track=o[:, 1].astype(int),
                         uL=o[:, 2], uR=o[:, 3], v=o[:, 4])
     lens = np.bincount(o[:, 1].astype(int))
