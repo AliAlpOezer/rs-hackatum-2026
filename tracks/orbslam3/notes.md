@@ -113,3 +113,13 @@ the sequence (scene, or GT), not on the method.
 A leave-one-out global scale on si_nf3000 moves mean SE3 ATE 2.145 -> 2.124 mm. That is within
 the 0.05 mm run-to-run noise, and seq07/09/10 get worse. Not adopted.
 Remaining lever for scale: per-sequence scale from the IMU (batch VI-BA), not a constant.
+
+## Calibration and frame checks (2026-11-29, nothing to fix)
+
+- Each run's yaml uses that sequence's own `fx` (370.29-370.43 px). The baseline is 49.96 mm in every `calibration.json`.
+- Lever arm: fitted a constant offset `l` in the camera frame, GT ~ align(p_est + R_est l), on si_nf3000.
+  Fitted on all sequences, l = [0.37, 0.17, -0.50] mm. Fitted per sequence, it stays under 1 mm on every
+  sequence except seq10, where it is noisy. Leave-one-out mean ATE goes 2.145 -> 2.137 mm.
+  So GT is referenced at the left camera with no offset. Not adopted.
+- Earlier: a constant time shift was rejected (`imu_fusion`, 21e335a), and so was a global scale (above).
+  Calibration and frame conventions are clean. The remaining error is the estimator's own.
