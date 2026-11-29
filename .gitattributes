@@ -1,0 +1,3 @@
+# setup.sh applies patches and runs scripts in WSL/Linux: keep LF on Windows checkouts
+*.patch text eol=lf
+*.sh text eol=lf

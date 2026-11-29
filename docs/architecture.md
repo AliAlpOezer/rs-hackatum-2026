@@ -39,7 +39,9 @@ timestamp_s tx ty tz qx qy qz qw
 - Monocular methods without scale: write as-is; eval aligns with Sim(3) and we
   report that it needed scale.
 
-`results/` is gitignored except `results/summary.md`.
+Layout: `results/<seq>/gt.txt` + one `<method>.txt` per run, run logs in `results/<seq>/logs/`;
+naming scheme in `results/README.md`. Raw ORB-SLAM3 run folders are sorted in with
+`tracks/orbslam3/collect_run.py`.
 
 ## Contract 3: evaluation
 

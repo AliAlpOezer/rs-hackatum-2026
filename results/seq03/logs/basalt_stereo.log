@@ -1,0 +1,77 @@
+Loaded camera with 2 cameras
+marg_H (sqrt:1)
+10000     0     0     0     0     0
+    0 10000     0     0     0     0
+    0     0 10000     0     0     0
+    0     0     0 10000     0     0
+    0     0     0     0 10000     0
+    0     0     0     0     0 10000
+Started input_data thread 
+Setting up filter: t_ns 864939659000
+T_w_i
+1 0 0 0
+0 1 0 0
+0 0 1 0
+0 0 0 1
+Finished input_data thread 
+Finished VIOFilter 
+Finished t4
+T_align
+    0.99987   0.0158044  0.00310935   0.0349037
+ -0.0158138     0.99987  0.00304624   0.0094182
+ -0.0030608 -0.00309501    0.999991 0.000536132
+          0           0           0           1
+error 0.00344723
+number of associations 600
+=== stats all ===
+num_cams             ( 600):     8.5+-0.9 [1, 9]
+num_lms              ( 600):    55.3+-18.9 [25, 149]
+num_obs              ( 600):   370.4+-131.5 [74, 924]
+allocateLMB          ( 600):    0.13+-0.04 [0.04, 0.34]
+linearizeProblem     (1235):    0.08+-0.04 [0.02, 0.41]
+performQR            (1235):    0.03+-0.03 [0.01, 0.82]
+get_dense_H_b        (1243):    0.06+-0.03 [0.02, 0.55]
+solve                (1243):    0.02+-0.01 [0.00, 0.15]
+backSubstitute       (1243):    0.02+-0.01 [0.01, 0.09]
+computerError2       (1243):    0.02+-0.02 [0.01, 0.53]
+iteration            (1243):    0.30+-0.10 [0.07, 1.14]
+resident_memory      (1243): 91389266.59+-6853249.36 [28426240.00, 99926016.00]
+resident_memory_peak (1243): 92921915.31+-6881393.08 [27553792.00, 98435072.00]
+optimize             ( 600):    0.68+-0.19 [0.30, 1.72]
+num_it               ( 600):     2.1+-0.5 [1, 7]
+num_it_rejected      ( 600):     0.0+-0.3 [0, 6]
+=== stats sums ===
+num_cams             ( 600):     8.5+-0.9 [1, 9]
+num_lms              ( 600):    55.3+-18.9 [25, 149]
+num_obs              ( 600):   370.4+-131.5 [74, 924]
+allocateLMB          ( 600):    0.13+-0.04 [0.04, 0.34]
+linearizeProblem     ( 600):    0.17+-0.07 [0.04, 0.51]
+performQR            ( 600):    0.05+-0.04 [0.01, 0.85]
+get_dense_H_b        ( 600):    0.12+-0.05 [0.02, 0.63]
+solve                ( 600):    0.05+-0.01 [0.01, 0.18]
+backSubstitute       ( 600):    0.03+-0.01 [0.01, 0.12]
+computerError2       ( 600):    0.04+-0.02 [0.01, 0.53]
+iteration            ( 600):    0.61+-0.18 [0.22, 1.65]
+resident_memory      ( 600): 189328097.28+-50378685.62 [28426240.00, 652259328.00]
+resident_memory_peak ( 600): 192503234.56+-50384488.12 [27553792.00, 644087808.00]
+optimize             ( 600):    0.68+-0.19 [0.30, 1.72]
+num_it               ( 600):     2.1+-0.5 [1, 7]
+num_it_rejected      ( 600):     0.0+-0.3 [0, 6]
+marginalize          ( 600):    0.10+-0.13 [0.00, 0.63]
+measure              ( 600):    1.04+-0.39 [0.42, 2.49]
+marg_linearize       ( 193):    0.10+-0.03 [0.05, 0.28]
+marg_helper          ( 193):    0.06+-0.03 [0.03, 0.23]
+marg_total           ( 193):    0.25+-0.08 [0.11, 0.59]
+Saved ExecutionStats to stats_all.ubjson.
+Saved ExecutionStats to stats_sums.ubjson.
+Total runtime: 11.583s
+Saved ExecutionStats to stats_vio.ubjson.
+Saving trajectory...
+Saved trajectory in TUM RGB-D Dataset format in trajectory.txt
+T_align
+           1  6.90352e-17  1.06978e-16  1.38778e-16
+-6.90352e-17            1 -5.34891e-17  2.77556e-17
+-1.06978e-16  5.34891e-17            1  4.16334e-17
+           0            0            0            1
+error 0.00344723
+number of associations 600

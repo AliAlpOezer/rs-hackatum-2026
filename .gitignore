@@ -2,8 +2,9 @@
 data/*
 !data/README.md
 !data/tools/
-results/*
 !results/summary.md
+# raw ORB-SLAM3 runs before tracks/orbslam3/collect_run.py sorts them into results/
+orbslam3_runs/
 
 # challenge PDFs: shared on the hackaTUM Discord, kept out of git
 *.pdf

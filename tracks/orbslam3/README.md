@@ -40,6 +40,13 @@ same commands. All three modes score millimetre ATE on it (see `notes.md`).
   - `0002-fastinit-v1-settings.patch`: reads `IMU.fastInit` from `File.version: "1.0"`
     yamls. Upstream only reads it in the legacy parser. `1` skips the
     stereo-inertial "not enough acceleration" check at initialization.
+  - `0003-subpixel-keypoints.patch`: `ORBextractor.subPixel: N` (0 = stock) moves each
+    left keypoint from its FAST pixel to the `cv::cornerSubPix` corner in a
+    (2N+1)x(2N+1) window of its pyramid level, after orientation and descriptor are
+    computed, so those stay stock. It also fixes the stereo matcher to carry that
+    offset into `uR` (stock assumes the left keypoint is on the integer grid). Applies
+    to the pinned upstream commit and to the `JunkyDeveloper/ORB_SLAM3` fork; see
+    "Subpixel A/B" below.
 - `data/tools/zed_to_euroc.py`: per sequence, EuRoC `mav0/`, `timestamps.txt`,
   `orbslam3_{stereo,stereo_inertial,mono_inertial}.yaml` generated from that
   sequence's `calibration.json`, a copy of the calibration, `conversion.yaml`.
@@ -58,6 +65,27 @@ same commands. All three modes score millimetre ATE on it (see `notes.md`).
 | `IMU.T_b_c1` | `T_BS` of `mav0/cam0/sensor.yaml` = inv(`imu_to_left_camera`) | left camera pose in the IMU frame |
 | `IMU.Frequency` | measured median (~198 Hz) | IMU is irregular, 5 ms median |
 | `IMU.Noise*`, `*Walk` | **placeholders** (EuRoC ADIS16448) | `--imu-noise quiet` / `--imu-noise-scale` to change; flagged in the yaml |
+| `IMU.initMinMotion`, `initMinTime`, `initResetTime`, `vibaTime1/2` | 0.002 m, 3 s, 10 s, 1.5 s, 3 s with `--handheld-init` | stock schedule never finishes VIBA 2 on ~20 s clips; fork keys, ignored by a stock build |
+| `ORBextractor.subPixel` | 0, or N with `--subpixel N` | needs `patches/0003` |
+
+## Subpixel A/B
+
+Best known stereo-inertial setup so far (Jonas, `tracks/imu_fusion/notes.md` on
+`orb-slam-3`): fork build, VIBA 1.5/3 s, initMinMotion 0.002, 3000 features, mean ATE
+2.15-2.20 mm, run-to-run noise ~0.05 mm. The A/B keeps all of that and changes only
+`ORBextractor.subPixel`:
+
+```bash
+git -C ORB_SLAM3 apply ../tracks/orbslam3/patches/0003-subpixel-keypoints.patch   # fork checkout
+(cd ORB_SLAM3 && ./build.sh)
+for N in 0 3 5; do
+  uv run python data/tools/zed_to_euroc.py ../dataset_extracted ../dataset_euroc_sp$N --gray     --handheld-init --n-features 3000 --subpixel $N
+done
+```
+
+then run stereo and stereo_inertial on all ten sequences per folder and score with
+`eval_runs.py`. Run `N=0` twice to measure the noise floor; a gain under ~0.05 mm is noise.
+Offline localisation check and expected effect: `notes.md`, "Subpixel keypoints".
 
 ## Still to do
 

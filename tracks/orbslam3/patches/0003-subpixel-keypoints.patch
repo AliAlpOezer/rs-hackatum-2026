@@ -1,0 +1,136 @@
+diff --git a/include/ORBextractor.h b/include/ORBextractor.h
+index bb7aace..16be16f 100644
+--- a/include/ORBextractor.h
++++ b/include/ORBextractor.h
+@@ -82,10 +82,14 @@ public:
+ 
+     std::vector<cv::Mat> mvImagePyramid;
+ 
++    // Subpixel refinement half-window in level pixels (ORBextractor.subPixel, 0 = stock)
++    int mnSubPixelWin = 0;
++
+ protected:
+ 
+     void ComputePyramid(cv::Mat image);
+     void ComputeKeyPointsOctTree(std::vector<std::vector<cv::KeyPoint> >& allKeypoints);    
++    void RefineSubPixel(const cv::Mat &image, std::vector<cv::KeyPoint> &keypoints);
+     std::vector<cv::KeyPoint> DistributeOctTree(const std::vector<cv::KeyPoint>& vToDistributeKeys, const int &minX,
+                                            const int &maxX, const int &minY, const int &maxY, const int &nFeatures, const int &level);
+ 
+diff --git a/include/Settings.h b/include/Settings.h
+index beab7de..e9fa9ce 100644
+--- a/include/Settings.h
++++ b/include/Settings.h
+@@ -99,6 +99,7 @@ namespace ORB_SLAM3 {
+         float initThFAST() {return initThFAST_;}
+         float minThFAST() {return minThFAST_;}
+         float scaleFactor() {return scaleFactor_;}
++        int subPixel() {return subPixel_;}
+ 
+         float keyFrameSize() {return keyFrameSize_;}
+         float keyFrameLineWidth() {return keyFrameLineWidth_;}
+@@ -205,6 +206,7 @@ namespace ORB_SLAM3 {
+         float scaleFactor_;
+         int nLevels_;
+         int initThFAST_, minThFAST_;
++        int subPixel_ = 0;
+ 
+         /*
+          * Viewer stuff
+diff --git a/src/Frame.cc b/src/Frame.cc
+index a04c312..9c933b0 100644
+--- a/src/Frame.cc
++++ b/src/Frame.cc
+@@ -945,8 +945,10 @@ void Frame::ComputeStereoMatches()
+             if(deltaR<-1 || deltaR>1)
+                 continue;
+ 
+-            // Re-scaled coordinate
+-            float bestuR = mvScaleFactors[kpL.octave]*((float)scaleduR0+(float)bestincR+deltaR);
++            // Re-scaled coordinate. The correlation matched the left patch centred at the
++            // rounded scaleduL, so keep that disparity and carry over the left keypoint's
++            // subpixel offset (zero unless ORBextractor.subPixel refined it).
++            float bestuR = uL - mvScaleFactors[kpL.octave]*(scaleduL-((float)scaleduR0+(float)bestincR+deltaR));
+ 
+             float disparity = (uL-bestuR);
+ 
+diff --git a/src/ORBextractor.cc b/src/ORBextractor.cc
+index 970b7cc..99efa9c 100644
+--- a/src/ORBextractor.cc
++++ b/src/ORBextractor.cc
+@@ -895,6 +895,24 @@ namespace ORB_SLAM3
+             computeOrientation(mvImagePyramid[level], allKeypoints[level], umax);
+     }
+ 
++    // FAST corners lie on the integer grid of their pyramid level (1.2^level px at full
++    // resolution). Move each one to the gradient-defined corner point in the level image.
++    // Every keypoint is refined, with no reject threshold: a corner refined in one frame
++    // but not in the next would carry a systematic offset, which is worse than integer
++    // positions in both. cornerSubPix never moves a point beyond its window.
++    void ORBextractor::RefineSubPixel(const cv::Mat &image, std::vector<cv::KeyPoint> &keypoints)
++    {
++        if(keypoints.empty())
++            return;
++        std::vector<cv::Point2f> pts(keypoints.size());
++        for(size_t i=0; i<keypoints.size(); i++)
++            pts[i] = keypoints[i].pt;
++        cv::cornerSubPix(image, pts, cv::Size(mnSubPixelWin,mnSubPixelWin), cv::Size(-1,-1),
++                         cv::TermCriteria(cv::TermCriteria::COUNT + cv::TermCriteria::EPS, 10, 0.01));
++        for(size_t i=0; i<keypoints.size(); i++)
++            keypoints[i].pt = pts[i];
++    }
++
+     void ORBextractor::ComputeKeyPointsOld(std::vector<std::vector<KeyPoint> > &allKeypoints)
+     {
+         allKeypoints.resize(nlevels);
+@@ -1137,6 +1155,10 @@ namespace ORB_SLAM3
+             Mat desc = cv::Mat(nkeypointsLevel, 32, CV_8U);
+             computeDescriptors(workingMat, keypoints, desc, pattern);
+ 
++            // After the descriptors, so orientation and descriptor stay at the FAST pixel
++            if(mnSubPixelWin > 0)
++                RefineSubPixel(mvImagePyramid[level], keypoints);
++
+             offset += nkeypointsLevel;
+ 
+ 
+diff --git a/src/Settings.cc b/src/Settings.cc
+index 93a50be..dcfff09 100644
+--- a/src/Settings.cc
++++ b/src/Settings.cc
+@@ -448,6 +448,11 @@ namespace ORB_SLAM3 {
+         nLevels_ = readParameter<int>(fSettings,"ORBextractor.nLevels",found);
+         initThFAST_ = readParameter<int>(fSettings,"ORBextractor.iniThFAST",found);
+         minThFAST_ = readParameter<int>(fSettings,"ORBextractor.minThFAST",found);
++
++        // Optional: N > 0 refines left keypoints to subpixel accuracy with a
++        // (2N+1)x(2N+1) cornerSubPix window (default 0 = stock)
++        int subPixel = readParameter<int>(fSettings,"ORBextractor.subPixel",found,false);
++        subPixel_ = found && subPixel > 0 ? subPixel : 0;
+     }
+ 
+     void Settings::readViewer(cv::FileStorage &fSettings) {
+@@ -632,6 +637,7 @@ namespace ORB_SLAM3 {
+         output << "\t-ORB number of scales: " << settings.nLevels_ << endl;
+         output << "\t-Initial FAST threshold: " << settings.initThFAST_ << endl;
+         output << "\t-Min FAST threshold: " << settings.minThFAST_ << endl;
++        output << "\t-Subpixel half-window: " << settings.subPixel_ << endl;
+ 
+         return output;
+     }
+diff --git a/src/Tracking.cc b/src/Tracking.cc
+index 5191451..8225a75 100644
+--- a/src/Tracking.cc
++++ b/src/Tracking.cc
+@@ -600,6 +600,11 @@ void Tracking::newParameterLoader(Settings *settings) {
+     if(mSensor==System::MONOCULAR || mSensor==System::IMU_MONOCULAR)
+         mpIniORBextractor = new ORBextractor(5*nFeatures,fScaleFactor,nLevels,fIniThFAST,fMinThFAST);
+ 
++    // Only left keypoints are measurements; right ones just seed the stereo correlation
++    mpORBextractorLeft->mnSubPixelWin = settings->subPixel();
++    if(mSensor==System::MONOCULAR || mSensor==System::IMU_MONOCULAR)
++        mpIniORBextractor->mnSubPixelWin = settings->subPixel();
++
+     //IMU parameters
+     Sophus::SE3f Tbc = settings->Tbc();
+     mInsertKFsLost = settings->insertKFsWhenLost();
