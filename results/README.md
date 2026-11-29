@@ -26,6 +26,8 @@ plots/                       compare_evo.py plot sets
 | `eskf`, `eskf_learned`, `eskf_trust` | ESKF steps 1-3 (`tracks/imu_fusion/notes.md`) |
 | `<method>_smooth10[_gauss][_causal]` | 10-pose sliding-window mean of `<method>` (`tracks/smoothing/notes.md`) |
 | `orbslam3_stereo_v0`, `orbslam3_si_v0`, `orbslam3_mono_inertial` | older seq01-only runs |
+| `droid_mono` | DROID-SLAM monocular, stock `droid.pth`, 320x512, stride 2 (`tracks/droid_slam/run_droid.py`); no metric scale |
+| `droid_stereo` / `droid_stereo_eskf` | DROID-SLAM stereo (metric via ZED baseline, rescaled from DROID's hardcoded 0.1 m), `--stereo` flag of the same runner; `_eskf` = loosely coupled IMU fusion on top (`tracks/imu_fusion/eskf.py`) |
 
 New ORB-SLAM3 run: `ORB_SLAM3/run_euroc_color.sh -m <mode> ... ../orbslam3_runs/<name>` then
 `python tracks/orbslam3/collect_run.py ../orbslam3_runs/<name>/<mode> orbslam3_<name>`.

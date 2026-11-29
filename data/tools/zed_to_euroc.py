@@ -1,7 +1,7 @@
 """Convert R&S ZED X Mini sequences (left.mp4, right.mp4, imu.csv, ...) to EuRoC ASL + ORB-SLAM3 inputs.
 
-    python data/tools/zed_to_euroc.py ../dataset_extracted ../dataset_euroc --gray
-    python data/tools/zed_to_euroc.py ../dataset_extracted/seq01 ../dataset_euroc/seq01 --gray
+    python data/tools/zed_to_euroc.py ../dataset_extracted data/euroc --gray
+    python data/tools/zed_to_euroc.py ../dataset_extracted/seq01 data/euroc/seq01 --gray
 
 The first argument is one sequence folder (has calibration.json) or a folder of
 seq* folders. Needs ffmpeg on PATH. Output per sequence <out>/:

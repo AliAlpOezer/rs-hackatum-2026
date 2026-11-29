@@ -9,9 +9,9 @@ IMU); stereo and mono-inertial run from the same converted folder for comparison
 
 ```bash
 tracks/orbslam3/setup.sh --deps        # once: apt deps, Pangolin, ORB-SLAM3 at the pinned commit + patches
-uv run python data/tools/zed_to_euroc.py ../dataset_extracted ../dataset_euroc --gray
-tracks/orbslam3/run.sh ../dataset_euroc/seq01 stereo_inertial
-uv run python data/tools/euroc_to_seq.py ../dataset_euroc/seq01 data/seq01   # gt.txt, camera frame
+uv run python data/tools/zed_to_euroc.py ../dataset_extracted data/euroc --gray
+tracks/orbslam3/run.sh data/euroc/seq01 stereo_inertial
+uv run python data/tools/euroc_to_seq.py data/euroc/seq01 data/seq01   # gt.txt, camera frame
 uv run python eval/evaluate.py data/seq01/gt.txt results/seq01/*.txt --metric
 ```
 

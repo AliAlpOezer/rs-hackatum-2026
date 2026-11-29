@@ -1,6 +1,6 @@
 """Diagnose left/right stereo consistency of a converted sequence, the way ORB-SLAM3 sees it.
 
-    python data/tools/check_stereo.py ../dataset_euroc/seq01 [--step 30] [--max-offset 3]
+    python data/tools/check_stereo.py data/euroc/seq01 [--step 30] [--max-offset 3]
 
 Reads <seq>/mav0/cam{0,1}/data/*.png (zed_to_euroc.py output) and, for every
 --step-th frame, extracts ORB features in both images and reports:

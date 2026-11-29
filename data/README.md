@@ -26,7 +26,9 @@ timestamp strings in `timestamps_ms.txt` for the submission.
 
 - `tools/fetch_euroc.py <seq> <dest>`: downloads one EuRoC sequence (only its own
   zip, via HTTP range requests; ETH hosts 6-13 GB group archives). Needs `remotezip`.
-- `tools/zed_to_euroc.py <src> <out> --gray`: R&S ZED X Mini sequences (`left.mp4`,
+- `tools/zed_to_euroc.py <src> <out> --gray`: default target is `data/euroc/<seq>`
+  (`uv run python data/tools/zed_to_euroc.py ../dataset_extracted data/euroc`, color PNGs;
+  add `--gray` for EuRoC-style 8-bit gray). R&S ZED X Mini sequences (`left.mp4`,
   `right.mp4`, `imu.csv`, `calibration.json`, `trajectory.txt`) -> EuRoC ASL
   (`mav0/`, stereo + IMU, GT in IMU frame) plus everything ORB-SLAM3 needs per
   sequence: `timestamps.txt`, `orbslam3_{stereo,stereo_inertial,mono_inertial}.yaml`

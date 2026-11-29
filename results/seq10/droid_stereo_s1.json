@@ -1,0 +1,16 @@
+{
+ "seq": "../rs-hackatum-2026/data/euroc/seq10",
+ "out": "../rs-hackatum-2026/results/seq10/droid_stereo_s1.txt",
+ "droid_root": "/home/jonas/hackatum/DROID-SLAM",
+ "weights": null,
+ "buffer": 256,
+ "stride": 1,
+ "size": [
+  320,
+  512
+ ],
+ "stereo": true,
+ "poses": 600,
+ "runtime_s": 237.8,
+ "gpu_peak_mb": 4149
+}
