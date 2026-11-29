@@ -90,6 +90,7 @@ def main() -> None:
                          "e.g. si_nf3000={seq}/orbslam3_si_nf3000.txt (a bare NAME picks a default)")
     ap.add_argument("--window", type=float, default=1.0, help="RPE window [s]")
     ap.add_argument("--max-diff", type=float, default=0.01, help="timestamp association tolerance [s]")
+    ap.add_argument("--log", action="store_true", help="log y axis in summary.png (for diverged runs)")
     a = ap.parse_args()
     known = {**METHODS, **EXTRA}
     if a.methods:
@@ -177,6 +178,8 @@ def main() -> None:
     axs[0].set_title("ATE and RPE per sequence")
     for ax in axs:
         ax.legend(ncol=len(methods), fontsize=8)
+        if a.log:
+            ax.set_yscale("log")
     axs[2].set_xticks(x, seqs)
     fig.savefig(a.out / "summary.png", dpi=110, bbox_inches="tight")
     plt.close(fig)
