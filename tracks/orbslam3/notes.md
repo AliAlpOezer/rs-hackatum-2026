@@ -96,3 +96,20 @@ the matched displacement, median / RMS in full-resolution px, 5 shifts x 4 frame
 - Converter assumptions were checked on seq01 only; verify on a second sequence.
 - World frame: ORB-SLAM3 inertial world is gravity-aligned at the first keyframe, not
   the R&S trajectory frame. `eval/` aligns; check whether the R&S scoring does.
+
+## Scale bias check (2026-11-29, rejected)
+
+Sim3 scale per sequence (evo `align(correct_scale=True)`, scale that maps the estimate onto GT):
+
+| | stereo | si_nf3000 | si_nf3000_eskf | basalt_si |
+|---|---|---|---|---|
+| mean | 0.9974 | 0.9968 | 0.9968 | 1.0009 |
+| std | 0.0057 | 0.0053 | 0.0053 | 0.0102 |
+
+Calibration looks sane: baseline 49.96 mm, fx ~370 px at 960 px wide, matching the ZED X Mini.
+The scale error varies by sequence (0.986 on seq02, 1.004 on seq07/09) more than it is biased.
+Across methods it correlates strongly (stereo vs si 0.94, si vs basalt 0.69), so it depends on
+the sequence (scene, or GT), not on the method.
+A leave-one-out global scale on si_nf3000 moves mean SE3 ATE 2.145 -> 2.124 mm. That is within
+the 0.05 mm run-to-run noise, and seq07/09/10 get worse. Not adopted.
+Remaining lever for scale: per-sequence scale from the IMU (batch VI-BA), not a constant.
