@@ -9,12 +9,14 @@ mode (results/seqNN/orbslam3_si.txt), si_fusion = the ESKF run on
 stereo_inertial (results/seqNN/orbslam3_si_eskf.txt); --all adds eskf_learned / eskf_trust (steps 2-3).
 Every estimate is SE(3)-aligned to GT (both are metric). Reports ATE translation, RPE 1 s
 translation and RPE 1 s rotation, writes <out>/compare.md, per sequence <out>/seqNN.png (trajectory +
-APE over time) and <out>/seqNN_rpe.png (RPE over time), and <out>/summary.png (ATE + RPE per sequence).
+APE over time) and <out>/seqNN_rpe.png (RPE over time), <out>/summary.png (ATE + RPE per sequence)
+and <out>/ranking.png (means sorted by ATE, first method highlighted).
 --methods picks other runs, e.g. ORB-SLAM3 parameter variants.
 """
 
 import argparse
 import copy
+import itertools
 import sys
 from pathlib import Path
 
@@ -97,7 +99,7 @@ def main() -> None:
         methods = dict(m.split("=", 1) if "=" in m else (m, known[m]) for m in a.methods)
     else:
         methods = {**METHODS, **(EXTRA if a.all else {})}
-    palette = iter(plt.get_cmap("tab10").colors[5:])
+    palette = itertools.cycle(plt.get_cmap("tab10").colors[5:] + plt.get_cmap("tab20b").colors)
     for m in methods:
         COLORS.setdefault(m, next(palette))
     a.out.mkdir(parents=True, exist_ok=True)
@@ -177,7 +179,7 @@ def main() -> None:
     axs[2].set_ylabel(f"RPE {a.window:g} s rotation RMSE [deg]")
     axs[0].set_title("ATE and RPE per sequence")
     for ax in axs:
-        ax.legend(ncol=len(methods), fontsize=8)
+        ax.legend(ncol=min(len(methods), 5), fontsize=8)
         if a.log:
             ax.set_yscale("log")
     axs[2].set_xticks(x, seqs)
@@ -186,6 +188,29 @@ def main() -> None:
 
     mean = lambda m: {k: float(np.mean([r[k] for r in totals[m]])) for k in ("ate", "rpe", "rpe_rot")}
     means = {m: mean(m) for m in methods if totals[m]}
+    # ranking: mean per method, sorted by ATE; the first --methods entry is the reference
+    # (means over different sequence sets are marked, they are not comparable)
+    ranked = sorted(means, key=lambda m: means[m]["ate"])
+    ref = next(iter(methods))
+    fig, axs = plt.subplots(1, 3, figsize=(16, 0.32 * len(ranked) + 1.5), sharey=True)
+    y = np.arange(len(ranked))
+    for ax, k, label in zip(axs, ("ate", "rpe", "rpe_rot"),
+                            ("ATE SE3 RMSE [mm]", f"RPE {a.window:g} s transl. [mm]", f"RPE {a.window:g} s rot. [deg]")):
+        v = [means[m][k] for m in ranked]
+        ax.barh(y, v, color=["tab:red" if m == ref else "tab:gray" for m in ranked])
+        ax.axvline(means[ref][k], color="tab:red", lw=0.8, ls="--")
+        for yi, vi in zip(y, v):
+            ax.text(vi, yi, f" {vi:.{3 if k == 'rpe_rot' else 2}f}", va="center", fontsize=7)
+        ax.set_xlabel(f"mean {label}")
+        if a.log:
+            ax.set_xscale("log")
+    n_seq = len(seqs)
+    axs[0].set_yticks(y, [m + ("" if len(totals[m]) == n_seq else f" ({len(totals[m])}/{n_seq} seqs)") for m in ranked])
+    axs[0].invert_yaxis()
+    axs[0].set_title(f"mean over sequences, sorted by ATE (red = {ref})", loc="left")
+    fig.savefig(a.out / "ranking.png", dpi=110, bbox_inches="tight")
+    plt.close(fig)
+
     delta = "-"
     if "stereo" in means and "imu_fusion" in means:
         s, f = means["stereo"], means["imu_fusion"]

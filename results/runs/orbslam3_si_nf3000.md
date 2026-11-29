@@ -1,6 +1,6 @@
 # orbslam3_si_nf3000
 
-Source: `results/si_nf3000/stereo_inertial`
+Source: `results/si_nf3000/stereo_inertial` (seq01-10), `../orbslam3_runs/si_nf3000_1120/stereo_inertial` (seq11-20, same settings, no GT)
 
 ## Summary
 
@@ -15,6 +15,16 @@ seq07 599/601 frames, 27 KFs
 seq08 599/601 frames, 26 KFs
 seq09 599/601 frames, 26 KFs
 seq10 598/600 frames, 57 KFs
+seq11 599/601 frames, 26 KFs
+seq12 598/600 frames, 28 KFs
+seq13 599/601 frames, 27 KFs
+seq14 599/601 frames, 26 KFs
+seq15 599/601 frames, 27 KFs
+seq16 598/600 frames, 26 KFs
+seq17 599/601 frames, 27 KFs
+seq18 599/601 frames, 27 KFs
+seq19 598/600 frames, 36 KFs
+seq20 599/601 frames, 28 KFs
 ```
 
 ## Run README

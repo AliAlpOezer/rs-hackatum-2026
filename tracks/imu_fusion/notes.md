@@ -136,3 +136,12 @@ ThDepth and FAST changes are within noise. seq10 still ~7.5-8 mm: visual drift r
 Ablation: with 3000 features, earlier VIBA adds ~0.07 mm ATE (2.25 -> ~2.18), at the noise edge, mostly
 seq10/seq09. seq04 tracking is fixed by initMinMotion 0.002 alone (599/601 with stock VIBA).
 nFeatures 3000 is now the run_euroc_color.sh default in all modes (stereo with 3000 not yet scored).
+
+## seq11-20 trajectories, si_nf3000 + ESKF (2026-11-29)
+
+Test sequences (no GT). ORB-SLAM3 stereo-inertial with `run_euroc_color.sh` defaults (VIBA 1.5/3 s,
+initMinMotion 0.002, nFeatures 3000), run dir `../orbslam3_runs/si_nf3000_1120`, collected to
+`results/seqNN/orbslam3_si_nf3000.txt`; ESKF default args -> `results/seqNN/orbslam3_si_nf3000_eskf.txt`.
+Tracked 598-599 of 600/601 frames on all 10, VIBA 1 and 2 ran on all 10, 26-36 KFs.
+ESKF time offset: +1.5, -1.0, -30.5, +0.5, -9.0, -9.5, -9.5, -10.5, -8.5, 0.0 ms (seq11-20), |g| 9.80-9.82.
+Same spread as seq01-10 (seq03 -29.5 ms). Rerunning ESKF on seq01-10 reproduces the committed files byte-for-byte.
